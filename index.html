@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Oficina · la cadena de agentes, en directo</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🏢</text></svg>">
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.js",
+    "three/addons/": "./vendor/"
+  }
+}
+</script>
+</head>
+<body>
+
+<canvas id="escena"></canvas>
+
+<!-- ── barra lateral ─────────────────────────────────────────────────────── -->
+<aside id="lateral">
+  <header class="marca">
+    <span class="marca-eti">OFICINA</span>
+    <h1>La cadena</h1>
+  </header>
+  <nav>
+    <a class="on" data-vista="oficina"><i>▦</i>Oficina</a>
+    <a data-vista="agentes"><i>◉</i>Agentes</a>
+    <a data-vista="cadena"><i>⤳</i>Handoffs</a>
+    <a data-vista="calidad"><i>✓</i>Calidad</a>
+    <a data-vista="salidas"><i>▤</i>Salidas</a>
+    <a data-vista="registro"><i>≡</i>Registro</a>
+  </nav>
+  <div class="lateral-pie">
+    <span class="punto" id="conexion"></span>
+    <span id="conexion-texto">sin conexión</span>
+  </div>
+</aside>
+
+<!-- ── barra superior ────────────────────────────────────────────────────── -->
+<header id="superior">
+  <div class="sup-titulo">
+    <h2 id="titulo">La Oficina</h2>
+    <p id="subtitulo">seis roles, un solo núcleo · esperando trabajo</p>
+  </div>
+  <div class="sup-pastillas">
+    <span class="pastilla" title="agentes trabajando"><b id="p-activos">0</b> activos</span>
+    <span class="pastilla" title="handoffs entregados"><b id="p-handoffs">0</b> handoffs</span>
+    <span class="pastilla" title="archivos escritos"><b id="p-archivos">0</b> archivos</span>
+    <span class="pastilla progreso" title="puertas de calidad en verde">
+      <b id="p-progreso">0%</b>
+      <span class="barra"><i id="p-barra"></i></span>
+    </span>
+  </div>
+  <div class="sup-acciones">
+    <button id="btn-camara" data-modo="iso">⬔ Isométrica</button>
+    <button id="btn-hud" title="ocultar el panel">◫</button>
+    <button id="btn-reset" title="vaciar la oficina y el taller">↺</button>
+    <button id="btn-ayuda" title="ayuda">?</button>
+  </div>
+</header>
+
+<!-- ── cadena en la parte alta ───────────────────────────────────────────── -->
+<nav id="cadena" aria-label="cadena de roles"></nav>
+
+<!-- ── panel derecho: la ficha del agente ────────────────────────────────── -->
+<aside id="ficha" hidden>
+  <button class="cerrar" id="ficha-cerrar">×</button>
+  <div class="ficha-eti" id="ficha-sala">SALA</div>
+  <h3 id="ficha-nombre">—</h3>
+  <p class="ficha-sub" id="ficha-sub">—</p>
+
+  <h4>Posee</h4>
+  <ul id="ficha-posee" class="lista posee"></ul>
+  <h4>No posee</h4>
+  <ul id="ficha-noposee" class="lista noposee"></ul>
+
+  <h4>Cierra cuando</h4>
+  <p class="ficha-gate" id="ficha-gate">—</p>
+
+  <div class="ficha-cola">
+    <div><b id="c-new">0</b><span>en cola</span></div>
+    <div><b id="c-proc">0</b><span>en curso</span></div>
+    <div><b id="c-done">0</b><span>cerradas</span></div>
+  </div>
+
+  <h4>Últimos movimientos</h4>
+  <ul id="ficha-actividad" class="actividad"></ul>
+</aside>
+
+<!-- ── actividad en tiempo real (abajo izquierda) ────────────────────────── -->
+<section id="tiempo-real">
+  <div class="tr-eti">ACTIVIDAD EN TIEMPO REAL</div>
+  <ul id="tr-lista"></ul>
+</section>
+
+<!-- ── registro (abajo derecha) ──────────────────────────────────────────── -->
+<section id="registro">
+  <div class="reg-cabecera">Registro <button id="btn-limpiar">limpiar</button></div>
+  <ol id="log"></ol>
+</section>
+
+<!-- ── parada humana ─────────────────────────────────────────────────────── -->
+<div id="parada" hidden>
+  <span class="parada-icono">✋</span>
+  <div>
+    <strong>Parada humana obligatoria</strong>
+    <p id="parada-texto">—</p>
+  </div>
+</div>
+
+<!-- ── el encargo: aquí le hablas al equipo ──────────────────────────────── -->
+<form id="encargo">
+  <textarea id="encargo-texto" rows="2" spellcheck="false"
+    placeholder="Dile al equipo qué construir…  (Ctrl+Enter para enviar)"></textarea>
+  <div class="encargo-pie">
+    <span id="encargo-estado" class="encargo-estado">comprobando el equipo…</span>
+    <button type="button" id="btn-detener" hidden>■ Detener</button>
+    <button type="submit" id="btn-trabajar" class="primario" disabled>Poner a trabajar</button>
+  </div>
+</form>
+
+<!-- ── ayuda ─────────────────────────────────────────────────────────────── -->
+<div id="ayuda" hidden>
+  <div class="ayuda-caja">
+    <button class="cerrar" id="btn-cerrar-ayuda">×</button>
+    <h2>Qué estás viendo</h2>
+    <p>Un edificio de una planta. <b>Cada sala es un rol de la cadena</b>; en el
+       atrio central, <b>el núcleo</b>: la constitución, la memoria compartida y el
+       orquestador. Todo handoff pasa por ahí.</p>
+    <p>Escribe el encargo abajo y pulsa <b>Poner a trabajar</b>: se lanza Claude
+       Code de verdad sobre el <b>taller</b>, y los seis roles se van encendiendo
+       según trabajan. Lo que construyan queda en disco, en
+       <code>oficina/taller/</code>.</p>
+    <ul>
+      <li><b>Sala encendida</b> — ese rol tiene el trabajo ahora mismo. Verde trabaja, gris libre.</li>
+      <li><b>Documento volando</b> — un handoff: un archivo con un commit real de 10 hex.</li>
+      <li><b>Bandejas del escritorio</b> — la cola: <i>new</i> · <i>in&nbsp;process</i> · <i>completed</i>.</li>
+      <li><b>Muro de calidad</b> — las diez puertas. Verde pasa, rojo falla y parpadea.</li>
+      <li><b>Mano levantada en Recepción</b> — la cadena te está esperando a ti.</li>
+      <li><b>Clic en una sala</b> — abre la ficha del rol: qué posee y qué tiene prohibido.</li>
+    </ul>
+    <h3>Sobre tu propio repositorio</h3>
+    <p>El taller es el espacio por defecto, pero también puedes mirar un repo real:</p>
+    <ol>
+      <li><code>node server.mjs --watch C:/ruta/al/repo</code></li>
+      <li><code>node hooks/instalar.mjs C:/ruta/al/repo</code></li>
+      <li>Trabaja ahí con Claude Code como siempre; la oficina lo refleja.</li>
+    </ol>
+    <p class="atajos"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> enviar · <kbd>R</kbd> reiniciar ·
+       <kbd>C</kbd> cámara · <kbd>H</kbd> ocultar panel · <kbd>Esc</kbd> deseleccionar</p>
+  </div>
+</div>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>
